@@ -31,7 +31,7 @@ class ConcarExportService
 
     public function generate(array $comprasIds, string $fechaInicio, string $fechaFin): string
     {
-        $this->spreadsheet = IOFactory::load(public_path('plantilla.xlsx'));
+        $this->spreadsheet = IOFactory::load(public_path('plantilla_compras.xlsx'));
         $this->sheet = $this->spreadsheet->getActiveSheet();
 
         $compras = Compra::with(['proveedor', 'cuentaContable', 'subdiario'])

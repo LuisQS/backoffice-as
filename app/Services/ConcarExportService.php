@@ -13,7 +13,7 @@ class ConcarExportService
 {
     private $spreadsheet;
     private $sheet;
-    private $row = 5;
+    private $row = 4; // CAMBIO 1: Empezamos en la fila 4
     private $comprobanteCounter = 1;
 
     const CUENTA_IGV = '401111';
@@ -120,117 +120,138 @@ class ConcarExportService
         }
     }
 
-    private function addFacturaSimple($subDiario, $numComp, $fechaComp, $moneda, $glosa,
-    $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
-    $fechaDoc, $fechaVenc, $glosaDetalle, $subtotal, $igv, $total): void
+    // Helper para crear arrays vacíos hasta la columna AO (40 elementos en total desde B)
+    private function getEmptyTail(): array
     {
-        // Línea 1: Gasto en el DEBE (SIN tasa IGV)
-        $this->addRow([
+        // Desde la columna X (índice 22) hasta la AO (índice 39) son 18 columnas vacías por defecto
+        return array_fill(0, 18, '');
+    }
+
+    private function addFacturaSimple($subDiario, $numComp, $fechaComp, $moneda, $glosa,
+        $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
+        $fechaDoc, $fechaVenc, $glosaDetalle, $subtotal, $igv, $total): void
+    {
+        // Línea 1: Gasto en el DEBE
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, $cuentaGasto, $ruc, '100', 'D', $subtotal, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()));
 
-        // Línea 2: IGV en el DEBE (CON tasa IGV 18%) ← AQUÍ VA LA TASA
-        $this->addRow([
+        // Línea 2: IGV en el DEBE (CON Tasa IGV 18 en columna AO)
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_IGV, '', '0', 'D', $igv, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', 18, '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()), true, 18); // true = aplicar formato numérico, 18 = valor para AO
 
-        // Línea 3: Cuenta por Pagar en el HABER (421202 - con fecha de vencimiento)
-        $this->addRow([
+        // Línea 3: Cuenta por Pagar en el HABER
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_POR_PAGAR, $ruc, '0', 'H', $total, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle
+        ], $this->getEmptyTail()));
     }
 
     private function addFacturaConDetraccion($subDiario, $numComp, $fechaComp, $moneda, $glosa,
-    $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
-    $fechaDoc, $fechaVenc, $glosaDetalle, $subtotal, $igv, $total, $detraccion): void
+        $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
+        $fechaDoc, $fechaVenc, $glosaDetalle, $subtotal, $igv, $total, $detraccion): void
     {
-        // Línea 1: Gasto en el DEBE (SIN tasa IGV)
-        $this->addRow([
+        // Línea 1: Gasto en el DEBE
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, $cuentaGasto, $ruc, '100', 'D', $subtotal, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()));
 
-        // Línea 2: IGV en el DEBE (CON tasa IGV 18%) ← AQUÍ VA LA TASA
-        $this->addRow([
+        // Línea 2: IGV en el DEBE (CON Tasa IGV 18 en columna AO)
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_IGV, '', '0', 'D', $igv, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', 18, '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()), true, 18);
 
-        // Línea 3: Cuenta por Pagar en el HABER (421202 - con fecha de vencimiento)
-        $this->addRow([
+        // Línea 3: Cuenta por Pagar en el HABER
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_POR_PAGAR, $ruc, '0', 'H', $total, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle
+        ], $this->getEmptyTail()));
 
-        // Línea 4: Ajuste de Detracción en el DEBE (421202 - también debe tener fecha de vencimiento)
-        $this->addRow([
+        // Línea 4: Ajuste de Detracción en el DEBE
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_POR_PAGAR, $ruc, '0', 'D', $detraccion, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle
+        ], $this->getEmptyTail()));
 
-        // Línea 5: Cuenta de Detracción por Pagar en el HABER (421203 - con fecha de vencimiento)
-        $this->addRow([
+        // Línea 5: Cuenta de Detracción por Pagar en el HABER
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_DETRACCION, $ruc, '0', 'H', $detraccion, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle
+        ], $this->getEmptyTail()));
     }
 
     private function addFacturaSinIgv($subDiario, $numComp, $fechaComp, $moneda, $glosa,
-    $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
-    $fechaDoc, $fechaVenc, $glosaDetalle, $total): void
+        $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
+        $fechaDoc, $fechaVenc, $glosaDetalle, $total): void
     {
-        // Línea 1: Gasto en el DEBE (SIN IGV)
-        $this->addRow([
+        // Línea 1: Gasto en el DEBE
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, $cuentaGasto, $ruc, '100', 'D', $total, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()));
 
-        // Línea 2: Cuenta por Pagar en el HABER (421202 - con fecha de vencimiento)
-        $this->addRow([
+        // Línea 2: Cuenta por Pagar en el HABER
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_POR_PAGAR, $ruc, '0', 'H', $total, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, $fechaVenc, '', $glosaDetalle
+        ], $this->getEmptyTail()));
     }
 
     private function addReciboHonorarios($subDiario, $numComp, $fechaComp, $moneda, $glosa,
         $tipoCambio, $tipoConv, $flagConv, $fechaTC, $cuentaGasto, $ruc, $tipoDoc, $numDoc,
         $fechaDoc, $fechaVenc, $glosaDetalle, $total): void
     {
-        // Línea 1: Gasto en el DEBE (SIN IGV)
-        $this->addRow([
+        // Línea 1: Gasto en el DEBE
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, $cuentaGasto, $ruc, '100', 'D', $total, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()));
 
         // Línea 2: Honorarios por Pagar en el HABER
-        $this->addRow([
+        $this->addRow(array_merge([
             $subDiario, $numComp, $fechaComp, $moneda, $glosa, $tipoCambio, $tipoConv, $flagConv,
             $fechaTC, self::CUENTA_HONORARIOS, $ruc, '0', 'H', $total, 0, 0,
-            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle, '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''
-        ]);
+            $tipoDoc, $numDoc, $fechaDoc, '', '', $glosaDetalle
+        ], $this->getEmptyTail()));
     }
 
-    private function addRow(array $data): void
+    /**
+     * @param array $data Datos de la fila (debe tener 22 elementos base + 18 vacíos = 40 total)
+     * @param bool $hasTasaIgv Si es true, aplica formato numérico a la columna AO
+     * @param mixed $tasaIgv Valor a poner en la columna AO (ej. 18)
+     */
+    private function addRow(array $data, bool $hasTasaIgv = false, $tasaIgv = ''): void
     {
-        $colIndex = 2;
+        $colIndex = 2; // Empezamos en la Columna B
 
         foreach ($data as $value) {
             $colLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $this->sheet->setCellValue($colLetter . $this->row, $value);
+            
+            // Si llegamos a la columna AO (índice 41) y es una fila con IGV, inyectamos el valor 18
+            if ($colIndex === 41 && $hasTasaIgv) {
+                $this->sheet->setCellValue($colLetter . $this->row, $tasaIgv);
+                // Aplicar formato numérico para que Concar lo lea como número y no como texto
+                $this->sheet->getStyle($colLetter . $this->row)->getNumberFormat()->setFormatCode('0');
+            } else {
+                $this->sheet->setCellValue($colLetter . $this->row, $value);
+            }
+            
             $colIndex++;
         }
 

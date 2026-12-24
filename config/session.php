@@ -73,7 +73,7 @@ return [
     */
 
     // 'connection' => env('SESSION_CONNECTION'),
-    'connection' => env('SESSION_DB_CONNECTION', 'backoffice'),
+    'connection' => env('SESSION_DB_CONNECTION', null),
 
     /*
     |--------------------------------------------------------------------------
